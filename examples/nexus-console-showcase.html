@@ -1315,6 +1315,15 @@ th.num, td.num { text-align: right; }
   var root = doc.documentElement;
   var params = new URLSearchParams(location.search);
 
+  function escapeHtml(value) {
+    return String(value == null ? '' : value)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
   // ── 1. Theme & Perf Controls ──
   var themeToggle = doc.getElementById('themeToggle');
   var perfBtn = doc.getElementById('perfToggleBtn');
@@ -1423,7 +1432,7 @@ th.num, td.num { text-align: right; }
       hits.forEach(function (item) {
         var b = doc.createElement('button');
         b.type = 'button';
-        b.innerHTML = '<span>' + item.label + '</span><small>' + item.hint + '</small>';
+        b.innerHTML = '<span>' + escapeHtml(item.label) + '</span><small>' + escapeHtml(item.hint) + '</small>';
         b.addEventListener('click', function () {
           switchView(item.view);
           searchResults.hidden = true;
@@ -1505,25 +1514,27 @@ th.num, td.num { text-align: right; }
   ];
   var streamState = { cat: 'all', scope: 'all', q: '', activeId: streamData[0].id };
   var detailCache = new Map();
+  var hoverTimer = 0;
 
   function renderStreamDetail(id) {
     var item = detailCache.get(id);
     if (!item) {
-      item = streamData.find(function (x) { return x.id === id; }) || streamData[0];
-      if (item) detailCache.set(id, item);
+      item = streamData.find(function (x) { return x.id === id; }) || streamData[0] || null;
+      if (item) detailCache.set(item.id, item);
     }
     var detailEl = doc.getElementById('streamDetail');
     if (!item) { detailEl.innerHTML = '<div class="meta">暂无匹配记录</div>'; return; }
     detailEl.innerHTML =
       '<div class="card-head">' +
-        '<div><h2>' + item.title + '</h2><div class="meta" style="margin-top:4px">' + item.id + ' · ' + item.scopeLabel + ' · ' + item.time + '</div></div>' +
-        '<span class="pill ' + item.tone + '">' + item.catLabel + '</span>' +
+        '<div><h2>' + escapeHtml(item.title) + '</h2><div class="meta" style="margin-top:4px">' + escapeHtml(item.id) + ' · ' + escapeHtml(item.scopeLabel) + ' · ' + escapeHtml(item.time) + '</div></div>' +
+        '<span class="pill ' + escapeHtml(item.tone) + '">' + escapeHtml(item.catLabel) + '</span>' +
       '</div>' +
-      '<p class="detail-body-text">' + item.body + '</p>' +
-      '<pre>' + item.payload + '</pre>';
+      '<p class="detail-body-text">' + escapeHtml(item.body) + '</p>' +
+      '<pre>' + escapeHtml(item.payload) + '</pre>';
   }
 
   function renderStreamList() {
+    clearTimeout(hoverTimer);
     var listEl = doc.getElementById('streamList');
     var kw = streamState.q.trim().toLowerCase();
     var filtered = streamData.filter(function (x) {
@@ -1535,6 +1546,9 @@ th.num, td.num { text-align: right; }
     listEl.textContent = '';
     if (!filtered.length) {
       listEl.innerHTML = '<div class="meta" style="padding:14px;text-align:center">暂无符合筛选条件的记录</div>';
+      var detailEl = doc.getElementById('streamDetail');
+      detailEl.textContent = '';
+      detailEl.innerHTML = '<div class="meta" style="padding:14px;text-align:center">暂无匹配记录</div>';
       return;
     }
     if (!filtered.some(function (x) { return x.id === streamState.activeId; })) {
@@ -1546,8 +1560,8 @@ th.num, td.num { text-align: right; }
       btn.className = 'master-item' + (item.id === streamState.activeId ? ' active' : '');
       btn.dataset.key = item.id;
       btn.innerHTML =
-        '<div class="master-item-top"><strong>' + item.title + '</strong><span class="pill ' + item.tone + '">' + item.catLabel + '</span></div>' +
-        '<small>' + item.summary + '</small>';
+        '<div class="master-item-top"><strong>' + escapeHtml(item.title) + '</strong><span class="pill ' + escapeHtml(item.tone) + '">' + escapeHtml(item.catLabel) + '</span></div>' +
+        '<small>' + escapeHtml(item.summary) + '</small>';
       listEl.appendChild(btn);
     });
     renderStreamDetail(streamState.activeId);
@@ -1576,13 +1590,13 @@ th.num, td.num { text-align: right; }
   streamListEl.addEventListener('click', function (ev) {
     var item = ev.target.closest('.master-item');
     if (!item) return;
+    clearTimeout(hoverTimer);
     streamState.activeId = item.dataset.key;
     streamListEl.querySelectorAll('.master-item').forEach(function (n) { n.classList.toggle('active', n === item); });
     renderStreamDetail(streamState.activeId);
   });
 
   if (window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
-    var hoverTimer = 0;
     streamListEl.addEventListener('mouseover', function (ev) {
       var item = ev.target.closest('.master-item');
       if (!item) return;
@@ -1613,12 +1627,12 @@ th.num, td.num { text-align: right; }
     nodesData.filter(function (n) { return !onlyWarn || n.tone !== 'g'; }).forEach(function (n) {
       var tr = doc.createElement('tr');
       tr.innerHTML =
-        '<td><input type="checkbox" class="node-chk" aria-label="选择 ' + n.id + '"></td>' +
-        '<td class="mono">' + n.id + '</td>' +
-        '<td>' + n.cluster + '</td>' +
-        '<td><span class="pill ' + n.tone + '">' + n.status + '</span></td>' +
-        '<td class="num ui-num">' + n.latency + '</td>' +
-        '<td class="num ui-num">' + n.load + '</td>';
+        '<td><input type="checkbox" class="node-chk" aria-label="选择 ' + escapeHtml(n.id) + '"></td>' +
+        '<td class="mono">' + escapeHtml(n.id) + '</td>' +
+        '<td>' + escapeHtml(n.cluster) + '</td>' +
+        '<td><span class="pill ' + escapeHtml(n.tone) + '">' + escapeHtml(n.status) + '</span></td>' +
+        '<td class="num ui-num">' + escapeHtml(n.latency) + '</td>' +
+        '<td class="num ui-num">' + escapeHtml(n.load) + '</td>';
       tbody.appendChild(tr);
     });
   }
