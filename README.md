@@ -59,6 +59,25 @@ npx skills add Thexiaohao/graphite-console-ui
 
 直接用任意现代浏览器打开 [`examples/nexus-console-showcase.html`](./examples/nexus-console-showcase.html)（或极简样板 [`examples/reference-starter.html`](./examples/reference-starter.html)），即可交互体验深浅双主题 `420ms` 同步切换、`⌘K` 搜索跳查、Master-Detail 悬停即看预览、Apple 内嵌设置行与 `.sg-disclosure` 折叠面板。
 
+### 本地校验
+
+本仓库为纯静态零依赖 Skill，无 `package.json`、第三方依赖或构建步骤。修改示例后可提取内联 `<script>` 执行语法检查：
+
+```bash
+python3 - <<'PY'
+import re, subprocess, tempfile
+from pathlib import Path
+for path in sorted(Path('examples').glob('*.html')):
+    for script in re.findall(r'<script[^>]*>(.*?)</script>', path.read_text(), re.S):
+        with tempfile.NamedTemporaryFile('w', suffix='.js', delete=False) as f:
+            f.write(script)
+            tmp = f.name
+        subprocess.run(['node', '--check', tmp], check=True)
+        Path(tmp).unlink()
+print('inline scripts syntax OK')
+PY
+```
+
 ---
 
 ## 许可证 · License
